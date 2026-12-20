@@ -15,7 +15,7 @@ of your choice.
 Usage
 -----
 
-    usage: ttsmirror.py [-h] save_file output_path url_prefix
+    usage: ttsmirror.py [-h] [--hash_filename] save_file output_path url_prefix
 
 ```ttsmirror.py``` takes three arguments:
 
@@ -28,3 +28,8 @@ License
 
 This project is licensed under the MIT license, see ```LICENSE``` file for more
 information.
+
+Modernization M2: Python 3 compatibility fixes. Use --hash_filename for SHA-1 URL filenames.
+Install dependencies with `python -m pip install -r requirements.txt`.
+Run tests with `python -m unittest discover -v`.
+Only use trusted saves and authorized assets; download hardening is pending M3.

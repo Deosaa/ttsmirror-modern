@@ -46,12 +46,15 @@ def iterate_save(obj, output_path, url_prefix, hash_filename=False):
     elif isinstance(obj, list):
         iter = enumerate(obj)
 
+    else:
+        return obj
+
     for key, val in iter:
         if isinstance(val, dict) or isinstance(val, list):
             res = iterate_save(val, output_path, url_prefix, hash_filename)
             obj[key] = res
         if isinstance(val, str):
-            if key.lower()[-3:] == 'url' and val.strip() != '':
+            if isinstance(key, str) and key.lower().endswith('url') and val.strip() != '':
 
                 # If the Unique URL tag is added, remove it and ensure we set it later
                 if '{Unique}' in val:
@@ -81,22 +84,20 @@ def iterate_save(obj, output_path, url_prefix, hash_filename=False):
                         raise UnknownErrorException('URL %s returned code %d' % (val, res.status_code))
                 if unique:
                     new_filename = new_filename + '{Unique}'
-                obj[key] = urljoin(url_prefix, new_filename)
+                obj[key] = urljoin(url_prefix.rstrip('/') + '/', new_filename)
     return obj
 
 
 def process_save(filename, output_path, url_prefix, hash_filename):
     """Parses TTS JSON save file and mirrors the required objects."""
     new_filename = '%s_new.json' % filename.replace('.', '_')
-    with open(filename, 'r') as fobj:
+    with open(filename, 'r', encoding='utf-8-sig') as fobj:
         save = json.load(fobj)
-    try:
-        new_save = iterate_save(save, output_path, url_prefix, hash_filename)
-    except Exception:
-        logging.exception('Unable to process save')
-        return
+    if not isinstance(save, dict) or not isinstance(save.get('SaveName'), str):
+        raise ValueError('Expected a save object with a string SaveName')
+    new_save = iterate_save(save, output_path, url_prefix, hash_filename)
     new_save['SaveName'] = '%s - Mirrored' % new_save['SaveName']
-    with open(new_filename, 'w') as outfobj:
+    with open(new_filename, 'w', encoding='utf-8') as outfobj:
         outfobj.write(json.dumps(new_save, sort_keys=True, indent=4, separators=(',', ': ')))
     logging.debug('Done, wrote %s', new_filename)
 
@@ -118,8 +119,13 @@ def main():
         logging.error('Unknown file %s', args.save_file)
         sys.exit(1)
 
-    process_save(args.save_file, args.output_path, args.url_prefix, args.hash_filename)
+    try:
+        process_save(args.save_file, args.output_path, args.url_prefix, args.hash_filename)
+    except Exception:
+        logging.exception('Unable to process save')
+        return 1
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())
